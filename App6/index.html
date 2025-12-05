@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clone GSA (Ask AI) - Funcional + Slash Commands Reales</title>
+    
+    <!-- 
+      REGLAS DE CLONACIÓN MASIVA APLICADAS:
+      1.  HTML5 Semántico.
+      2.  CSS Puro con variables globales.
+      3.  JavaScript Vainilla para interactividad.
+      4.  Sin frameworks, CDNs o librerías externas.
+      5.  Arquitectura escalable (sidebar, topbar, content-area).
+      6.  Media queries unificadas.
+    -->
+
+    <style>
+        /* --- 1. ESTÁNDARES GLOBALES: VARIABLES CSS --- */
+        /* Paleta de Colores (Tema "AppFlowy" - Blanco/Azul) */
+        :root {
+            /* Tipografía */
+            --font-family-primary: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            
+            /* Paleta de Colores (Tema "AppFlowy" - Blanco) */
+            --color-bg-app: #FFFFFF;
+            --color-bg-sidebar: #FFFFFF;
+            --color-bg-sidebar-hover: #F7F7F7;
+            --color-bg-active-item: #F0F5FF;
+            --color-text-active-item: #007AFF;
+
+            --color-bg-content: #FFFFFF;
+            --color-bg-content-alt: #F9F9F9;
+            --color-bg-btn-primary: #007AFF;
+            --color-bg-btn-primary-hover: #0070E0;
+            
+            /* Texto */
+            --color-text-primary: #1A1A1A;
+            --color-text-secondary: #5E5E5E;
+            --color-text-tertiary: #9B9B9B;
+            --color-text-on-primary-btn: #FFFFFF;
+            
+            /* Bordes */
+            --color-border: #EAEAEA;
+            
+            /* Espaciado */
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 24px;
+            --spacing-xxl: 32px;
+            
+            /* Específicos de "Ask AI" */
+            --color-ai-prompt-bg: #F8F7FA;
+            --color-ai-icon-purple: #7F56D9;
+            --color-ai-icon-bg: #F9F5FF;
+            --color-save-btn-border: #D0D5DD;
+            --color-save-btn-text: #344054;
+            --color-progress-bar: linear-gradient(90deg, #D442F8 0%, #B833FF 50%, #7F56D9 100%);
+            
+            /* Otros */
+            --border-radius-sm: 4px;
+            --border-radius-md: 6px;
+            --border-radius-lg: 8px;
+            --border-radius-pill: 20px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --sidebar-width-desktop: 260px;
+            --topbar-height: 56px;
+            --transition-fast: 0.15s ease-in-out;
+
+            /* Nuevos Colores para Docs/Table */
+            --banner-gradient: linear-gradient(135deg, #E0C3FC 0%, #8EC5FC 100%);
+            --badge-pink: #E91E63;
+            --badge-purple: #9C27B0;
+            
+            --sidebar-width-desktop: 260px;
+            --topbar-height: 56px;
+            --transition-fast: 0.15s ease-in-out;
+        }
+        
+        /* --- 2. RESET Y BASE --- */
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-family-primary);
+            background-color: var(--color-bg-app);
+            color: var(--color-text-primary);
+            line-height: 1.6;
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, h4, h5, h6 { margin: 0 0 var(--spacing-lg); font-weight: 600; }
+        p { margin: 0 0 var(--spacing-lg); }
+        ul, ol { padding-left: var(--spacing-lg); margin: 0 0 var(--spacing-lg); }
+        a { color: inherit; text-decoration: none; }
+        
+        /* --- 3. ICONOGRAFÍA --- */
+        .icon-svg { width: 1.25em; height: 1.25em; flex-shrink: 0; vertical-align: middle; fill: currentColor; }
+
+        /* --- 4. LAYOUT --- */
+        .app-layout { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+        
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width-desktop);
+            background-color: var(--color-bg-sidebar);
+            border-right: 1px solid var(--color-border);
+            padding: var(--spacing-lg);
+            display: flex; flex-direction: column; flex-shrink: 0;
+            transition: width var(--transition-fast), transform var(--transition-fast);
+        }
+        .sidebar-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: var(--spacing-xs) 0 var(--spacing-lg);
+            border-bottom: 1px solid var(--color-border);
+            margin: 0 calc(var(--spacing-lg) * -1); padding-left: var(--spacing-lg); padding-right: var(--spacing-lg);
+        }
+        .sidebar-workspace { display: flex; align-items: center; font-weight: 600; font-size: 16px; }
+        .sidebar-workspace-logo {
+            width: 28px; height: 28px; background: linear-gradient(135deg, #6E46FF, #007AFF);
+            border-radius: var(--border-radius-md); margin-right: var(--spacing-sm);
+            display: flex; align-items: center; justify-content: center; font-weight: bold; color: #FFFFFF;
+        }
+        .sidebar-toggle-desktop { display: block; } .sidebar-toggle-mobile { display: none; }
+        .icon-btn { background: none; border: none; padding: var(--spacing-xs); border-radius: var(--border-radius-sm); cursor: pointer; color: var(--color-text-secondary); }
+        .icon-btn:hover { background-color: var(--color-bg-sidebar-hover); color: var(--color-text-primary); }
+        
+        .sidebar-nav-main { flex-grow: 1; overflow-y: auto; margin: var(--spacing-lg) calc(var(--spacing-lg) * -1) 0; padding: 0 var(--spacing-lg); }
+        .sidebar-nav-list { list-style: none; padding: 0; margin: 0; }
+        .nav-item-link {
+            display: flex; align-items: center; padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--border-radius-md); margin-bottom: var(--spacing-xs);
+            color: var(--color-text-secondary); font-weight: 500;
+        }
+        .nav-item-link:hover { background-color: var(--color-bg-sidebar-hover); color: var(--color-text-primary); }
+        .nav-item-link.is-active { background-color: var(--color-bg-active-item); color: var(--color-text-active-item); font-weight: 600; }
+        .nav-item-link .icon-svg { margin-right: var(--spacing-md); font-size: 18px; }
+        .nav-item-link-icon-emoji { font-size: 16px; width: 1.25em; height: 1.25em; text-align: center; line-height: 1.25em; flex-shrink: 0; }
+        .nav-item-toggle { margin-left: auto; transform: rotate(-90deg); transition: transform var(--transition-fast); }
+        .nav-item-link.is-open .nav-item-toggle { transform: rotate(0deg); }
+        .sidebar-nav-list.is-nested { margin-left: var(--spacing-lg); margin-bottom: var(--spacing-xs); }
+        .sidebar-footer { flex-shrink: 0; border-top: 1px solid var(--color-border); margin: var(--spacing-lg) calc(var(--spacing-lg) * -1) calc(var(--spacing-lg) * -1); padding: var(--spacing-lg) var(--spacing-lg) 0; }
+
+        /* MAIN CONTAINER */
+        .main-container { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; background-color: var(--color-bg-content); }
+        .topbar {
+            height: var(--topbar-height); border-bottom: 1px solid var(--color-border); flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 var(--spacing-xl);
+        }
+        .topbar-left { display: flex; align-items: center; }
+        .breadcrumbs { display: flex; align-items: center; color: var(--color-text-secondary); }
+        .breadcrumb-item { display: flex; align-items: center; padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--border-radius-sm); }
+        .breadcrumb-item:hover { background-color: var(--color-bg-content-alt); }
+        .breadcrumb-item-icon { margin-right: var(--spacing-sm); font-size: 16px; }
+        .breadcrumb-divider { margin: 0 var(--spacing-xs); }
+        .topbar-right { display: flex; align-items: center; gap: var(--spacing-md); }
+        .content-area { flex-grow: 1; overflow-y: auto; padding: 0; }
+        
+        /* COMPONENTS UI*/
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: var(--spacing-sm) var(--spacing-lg); border: none; border-radius: var(--border-radius-md); font-weight: 500; font-size: 15px; cursor: pointer; transition: background-color var(--transition-fast); }
+        .btn-primary { background-color: var(--color-bg-btn-primary); color: var(--color-text-on-primary-btn); }
+        .btn-primary:hover { background-color: var(--color-bg-btn-primary-hover); }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background-color: #FECACA; display: flex; align-items: center; justify-content: center; font-weight: 500; color: #991B1B; overflow: hidden; flex-shrink: 0; border: 2px solid var(--color-bg-app); }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .toast-notification { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background-color: var(--color-text-primary); color: var(--color-bg-app); padding: var(--spacing-md) var(--spacing-xl); border-radius: var(--border-radius-md); box-shadow: var(--shadow-md); z-index: 9999; font-weight: 500; transition: bottom 0.3s ease-in-out; }
+        .toast-notification.is-visible { bottom: var(--spacing-xxl); }
+
+        /* ASK AI STYLES */
+        .ai-wrapper { max-width: 900px; margin: 0 auto; padding: var(--spacing-xxl); }
+        .ai-prompt-box { background-color: var(--color-ai-prompt-bg); border-radius: var(--border-radius-lg); padding: var(--spacing-lg) var(--spacing-xl); margin-bottom: var(--spacing-xxl); }
+        .ai-prompt-box p { margin-bottom: var(--spacing-lg); font-weight: 500; font-size: 16px; }
+        .ai-prompt-pills { display: flex; flex-wrap: wrap; gap: var(--spacing-md); }
+        .ai-pill-btn { display: inline-flex; align-items: center; gap: var(--spacing-sm); background-color: #FFFFFF; border: 1px solid var(--color-border); border-radius: var(--border-radius-pill); padding: var(--spacing-sm) var(--spacing-md); font-weight: 500; cursor: pointer; transition: box-shadow var(--transition-fast); }
+        .ai-pill-btn:hover { box-shadow: var(--shadow-sm); }
+        .ai-pill-btn .icon-svg { color: var(--color-ai-icon-purple); background-color: var(--color-ai-icon-bg); border-radius: 50%; padding: var(--spacing-xs); }
+        .ai-card { margin-bottom: var(--spacing-xl); }
+        .ai-card-header { display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
+        .ai-card-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-color: var(--color-ai-icon-bg); color: var(--color-ai-icon-purple); }
+        .ai-card-header h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+        .ai-summary-list { list-style-type: disc; padding-left: var(--spacing-xl); font-size: 16px; line-height: 1.7; }
+        .ai-summary-list li { margin-bottom: var(--spacing-sm); }
+        .ai-todo-list { list-style: none; padding-left: 0; font-size: 16px; line-height: 1.7; }
+        .ai-todo-item { display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-md); }
+        .ai-todo-item span:last-child { flex-grow: 1; outline: none; transition: color var(--transition-fast); }
+        .ai-todo-item span[contenteditable="true"]:focus { box-shadow: 0 1px 0 var(--color-bg-btn-primary); }
+        .ai-todo-item.is-completed span:last-child { color: var(--color-text-tertiary); text-decoration: line-through; }
+        .custom-checkbox { width: 20px; height: 20px; border: 2px solid #BDBDBD; border-radius: var(--border-radius-md); flex-shrink: 0; cursor: pointer; background-color: var(--color-bg-app); transition: all var(--transition-fast); position: relative; }
+        .custom-checkbox:hover { border-color: var(--color-text-primary); }
+        .custom-checkbox.is-checked { background-color: var(--color-bg-btn-primary); border-color: var(--color-bg-btn-primary); }
+        .custom-checkbox.is-checked::before { content: '✔'; color: white; font-size: 14px; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .is-static .custom-checkbox { cursor: default; }
+        .is-static .custom-checkbox:hover { border-color: #BDBDBD; }
+        .is-static .custom-checkbox.is-checked:hover { border-color: var(--color-bg-btn-primary); }
+        .ai-progress-bar { width: 100%; height: 4px; border-radius: 2px; background: var(--color-progress-bar); margin: var(--spacing-xl) 0; display: none; animation: progress-indeterminate 1.5s infinite ease-in-out; }
+        @keyframes progress-indeterminate { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        .ai-progress-bar.is-loading { display: block; background-size: 200% 100%; }
+        .ai-save-action { text-align: center; margin: var(--spacing-xl) 0; }
+        .btn-ghost { background-color: transparent; border: 1px solid var(--color-save-btn-border); color: var(--color-save-btn-text); box-shadow: var(--shadow-sm); }
+        .btn-ghost:hover { background-color: var(--color-bg-sidebar-hover); }
+        .ai-input-bar { display: flex; align-items: center; gap: var(--spacing-md); background-color: #FFFFFF; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-lg); box-shadow: var(--shadow-md); margin-top: var(--spacing-xxl); }
+        .ai-input-bar input[type="text"] { flex-grow: 1; border: none; outline: none; font-size: 1rem; padding: var(--spacing-sm) 0; color: var(--color-text-primary); }
+        .ai-input-bar input[type="text"]::placeholder { color: var(--color-text-tertiary); }
+        .ai-input-bar .btn-send { background-color: var(--color-ai-icon-purple); border-radius: var(--border-radius-md); padding: var(--spacing-sm); }
+        .ai-input-bar .btn-send:hover { background-color: #6941C6; }
+
+        /* PAGE LOGIC */
+        .page-content-wrapper { display: none; }
+        .page-content-wrapper.ai-wrapper, .page-content-wrapper .new-page-wrapper, .page-content-wrapper .templates-page-content { padding: var(--spacing-xxl); }
+        .page-content-wrapper#page-projects { padding: var(--spacing-xxl); }
+        .page-content-wrapper.is-active { display: block; }
+        .saved-ai-page h1 { font-size: 2rem; margin-bottom: var(--spacing-xxl); }
+
+        /* TEMPLATE STYLES */
+        .templates-page-content { display: flex; align-items: flex-start; gap: var(--spacing-xxl); }
+        .templates-nav-sidebar { width: 240px; flex-shrink: 0; position: sticky; top: var(--spacing-xxl); }
+        .templates-nav-search { position: relative; margin-bottom: var(--spacing-lg); }
+        .templates-nav-search .icon-svg { position: absolute; left: var(--spacing-md); top: 50%; transform: translateY(-50%); color: var(--color-text-tertiary); width: 1.1rem; height: 1.1rem; }
+        .templates-nav-search input { width: 100%; padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) 36px; border-radius: var(--border-radius-md); border: none; background-color: var(--color-bg-sidebar-hover); font-size: 15px; }
+        .templates-nav-search input:focus { outline: none; background-color: #F0F0F0; }
+        .templates-nav-list { list-style: none; padding: 0; margin: 0 0 var(--spacing-lg); }
+        .templates-nav-heading { font-size: 13px; font-weight: 500; color: var(--color-text-tertiary); padding: 0 var(--spacing-md); margin: var(--spacing-lg) 0 var(--spacing-sm); text-transform: uppercase; }
+        .templates-nav-link { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--border-radius-md); font-weight: 500; color: var(--color-text-secondary); }
+        .templates-nav-link:hover { background-color: var(--color-bg-sidebar-hover); color: var(--color-text-primary); }
+        .templates-nav-link.is-active { background-color: var(--color-bg-sidebar-hover); color: var(--color-text-primary); font-weight: 600; }
+        .templates-nav-link span { font-size: 16px; }
+        .templates-nav-footer { margin-top: var(--spacing-xl); }
+        .btn-ghost-purple { width: 100%; background-color: transparent; border: 1px solid #D6BBFB; color: var(--color-ai-icon-purple); font-weight: 500; }
+        .btn-ghost-purple:hover { background-color: var(--color-ai-icon-bg); }
+        .templates-main-content { flex-grow: 1; min-width: 0; }
+        .templates-main-header { margin-bottom: var(--spacing-xxl); }
+        .templates-main-header h1 { font-size: 2.25rem; font-weight: 700; margin-bottom: var(--spacing-sm); }
+        .templates-main-header p { font-size: 1rem; color: var(--color-text-secondary); margin: 0; max-width: 500px; }
+        .templates-grid-header { display: flex; align-items: center; gap: var(--spacing-sm); font-size: 1.25rem; font-weight: 600; margin-bottom: var(--spacing-lg); color: var(--color-text-primary); }
+        .templates-grid-header .icon-svg { color: var(--color-ai-icon-purple); }
+        .templates-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-xl); }
+        .template-card { border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); background-color: var(--color-bg-app); transition: box-shadow var(--transition-fast); cursor: pointer; }
+        .template-card:hover { box-shadow: var(--shadow-md); }
+        .template-card-image { height: 160px; border-top-left-radius: var(--border-radius-lg); border-top-right-radius: var(--border-radius-lg); background-size: cover; background-position: center; }
+        .template-card-content { padding: var(--spacing-lg); }
+        .template-card-icon { font-size: 20px; margin-bottom: var(--spacing-xs); }
+        .template-card-content h3 { font-size: 1rem; font-weight: 600; margin-bottom: var(--spacing-xs); color: var(--color-text-primary); }
+        .template-card-author { font-size: 0.875rem; color: var(--color-text-tertiary); margin: 0 0 var(--spacing-sm); }
+        .template-card-desc { font-size: 0.875rem; color: var(--color-text-secondary); margin: 0; line-height: 1.5; }
+
+        /* --- PAGE: FAVORITES (NUEVO DISEÑO) --- */
+        .fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-top: 20px; }
+        .fav-card { padding: 20px; border: 1px solid #EEE; border-radius: 12px; cursor: pointer; transition: 0.2s; background: white; }
+        .fav-card:hover { border-color: var(--color-text-active-item); box-shadow: var(--shadow-sm); }
+        .fav-icon { font-size: 24px; margin-bottom: 10px; display: block; }
+        .fav-title { font-weight: 600; color: var(--color-text-primary); }
+        
+        /* KANBAN STYLES */
+        .page-header-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-sm); border-bottom: 1px solid var(--color-border); margin-bottom: var(--spacing-lg); padding-bottom: var(--spacing-lg); }
+        .control-btn { display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--border-radius-md); font-weight: 500; color: var(--color-text-secondary); background: none; border: none; cursor: pointer; }
+        .control-btn:hover { background-color: var(--color-bg-sidebar-hover); }
+        .control-btn.is-active { background-color: var(--color-bg-sidebar-hover); color: var(--color-text-primary); }
+        .control-btn .icon-svg { width: 1.1em; height: 1.1em; }
+        .control-divider { width: 1px; height: 16px; background-color: var(--color-border); margin: 0 var(--spacing-sm); }
+        .kanban-board { display: flex; gap: var(--spacing-lg); width: 100%; overflow-x: auto; padding-bottom: var(--spacing-xl); }
+        .kanban-column { width: 300px; flex-shrink: 0; background-color: var(--color-bg-content-alt); border-radius: var(--border-radius-lg); }
+        .kanban-column-header { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-md); font-weight: 600; }
+        .kanban-column-header .icon-svg { color: var(--color-ai-icon-purple); }
+        .kanban-column-header span:first-of-type { flex-grow: 1; }
+        .kanban-column-header .count-badge { font-size: 13px; color: var(--color-text-secondary); font-weight: 500; }
+        .kanban-column-content { padding: 0 var(--spacing-sm) var(--spacing-sm); min-height: 100px; }
+        .kanban-card { background-color: var(--color-bg-app); border-radius: var(--border-radius-md); padding: var(--spacing-md); box-shadow: var(--shadow-sm); border: 1px solid var(--color-border); margin-bottom: var(--spacing-sm); cursor: grab; transition: opacity var(--transition-fast), box-shadow var(--transition-fast); }
+        .kanban-card.is-dragging { opacity: 0.5; box-shadow: var(--shadow-md); transform: rotate(2deg); }
+        .kanban-drag-over { height: 60px; background-color: rgba(0, 0, 0, 0.05); border: 2px dashed var(--color-border); border-radius: var(--border-radius-md); margin-bottom: var(--spacing-sm); }
+        .kanban-card-title { font-weight: 500; color: var(--color-text-primary); margin-bottom: var(--spacing-md); display: flex; align-items: flex-start; gap: var(--spacing-sm); }
+        .kanban-card-title .icon-svg { margin-top: 3px; }
+        .kanban-card-assignees { display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
+        .kanban-card-assignees .avatar-small { width: 24px; height: 24px; border-radius: 50%; background-color: #E0E0E0; border: 2px solid var(--color-bg-app); margin-left: -8px; font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+        .kanban-card-assignees .avatar-small:first-child { margin-left: 0; }
+        .avatar-small-emma { background-color: #F8BBD0; color: #880E4F; }
+        .avatar-small-mathias { background-color: #C5CAE9; color: #1A237E; }
+        .kanban-card-subtasks { display: flex; flex-direction: column; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); }
+        .subtask-item { display: flex; align-items: center; gap: var(--spacing-sm); color: var(--color-text-secondary); }
+        .subtask-item .icon-svg { width: 1em; height: 1em; }
+        .kanban-card-tags { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-lg); }
+        .tag { font-size: 13px; font-weight: 500; padding: 2px var(--spacing-sm); border-radius: var(--border-radius-pill); }
+        .tag-planning { background-color: #E0E7FF; color: #3730A3; }
+        .tag-research { background-color: #FEE2E2; color: #991B1B; }
+        .tag-brand { background-color: #FEF3C7; color: #92400E; }
+        .tag-marketing { background-color: #D1FAE5; color: #065F46; }
+        .tag-website { background-color: #DBEAFE; color: #1E40AF; }
+        .tag-ops { background-color: #F3E8FF; color: #5B21B6; }
+        .tag-onboarding { background-color: #E0F2FE; color: #0C4A6E; }
+        .kanban-card-footer { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); }
+        .progress-bar-container { flex-grow: 1; height: 6px; background-color: var(--color-border); border-radius: 3px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background-color: var(--color-bg-btn-primary); border-radius: 3px; }
+        .progress-percent { font-size: 13px; color: var(--color-text-secondary); font-weight: 500; }
+        .kanban-add-new-card, .kanban-add-new-column { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-md); font-weight: 500; color: var(--color-text-secondary); cursor: pointer; border-radius: var(--border-radius-md); }
+        .kanban-add-new-card:hover { background-color: var(--color-bg-sidebar-hover); }
+        .kanban-add-new-column { min-width: 200px; }
+
+        /* NEW PAGE STYLES */
+        .page-header-image { width: 100%; height: 180px; background-color: #F0EFFF; background-image: url('https://placehold.co/1200x180/E6E0FF/A885FF?text=Header+Image+Placeholder'); background-size: cover; background-position: center; }
+        .new-page-wrapper { max-width: 800px; margin: 0 auto; }
+        .page-document-content { padding-top: var(--spacing-xl); }
+        .page-document-content h1 { font-size: 2.5rem; font-weight: 700; color: var(--color-text-primary); border: none; outline: none; width: 100%; padding: var(--spacing-sm) 0; margin-bottom: var(--spacing-xl); position: relative; }
+        .page-document-content h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: var(--spacing-lg); padding-top: var(--spacing-md); }
+        .page-document-content p { font-size: 1rem; line-height: 1.7; margin-bottom: var(--spacing-lg); }
+        .page-document-content a { color: var(--color-bg-btn-primary); text-decoration: none; }
+        .page-document-content a:hover { text-decoration: underline; }
+        .page-document-content .emoji-list { list-style: none; padding-left: 0; font-size: 1rem; line-height: 1.7; }
+        .page-document-content .emoji-list li { position: relative; padding-left: 2.2em; margin-bottom: var(--spacing-sm); }
+        .page-document-content .emoji-list li::before { content: attr(data-emoji); position: absolute; left: 0; top: 0; font-size: 1.2em; line-height: 1; }
+        .page-document-content code { background: #F1F1F1; border-radius: var(--border-radius-sm); padding: 2px 5px; font-family: monospace; color: var(--color-text-secondary); }
+        .new-page-canvas { max-width: 800px; margin: 0 auto; padding: var(--spacing-xxl); }
+        
+        /* --- ESTILOS DEL MENÚ DESPLEGABLE (NUEVO) --- */
+        .clickable-title { cursor: pointer; display: inline-flex; align-items: center; gap: 10px; border-radius: 6px; padding: 4px 8px; margin-left: -8px; transition: background-color 0.15s; }
+        .clickable-title:hover { background-color: var(--color-bg-sidebar-hover); }
+        .toggle-icon { font-size: 0.6em; color: var(--color-text-tertiary); transition: transform 0.2s; }
+        .dropdown-open .toggle-icon { transform: rotate(180deg); }
+        .product-docs-dropdown { position: absolute; top: 100%; left: 0; width: 280px; background-color: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 100; display: none; padding: 6px 0; margin-top: 4px; }
+        .product-docs-dropdown.is-visible { display: block; animation: fadeIn 0.1s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; color: var(--color-text-primary); font-size: 15px; font-weight: 400; cursor: pointer; transition: background-color 0.1s; }
+        .dropdown-item:hover { background-color: var(--color-bg-sidebar-hover); }
+        .dropdown-item-icon { font-size: 1.2em; width: 20px; text-align: center; }
+        .dropdown-divider { height: 1px; background-color: var(--color-border); margin: 4px 0; }
+
+        /* ESTILOS PARA DOCUMENTOS DINÁMICOS */
+        .dynamic-doc-cover { height: 200px; width: 100%; background-size: cover; background-position: center; background-color: #F7F7F7; position: relative; }
+        .dynamic-doc-cover:hover .change-cover-btn { opacity: 1; }
+        .change-cover-btn { position: absolute; bottom: 10px; right: 20px; background: rgba(255,255,255,0.8); border: 1px solid rgba(0,0,0,0.1); padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
+        .dynamic-doc-icon-wrapper { max-width: 800px; margin: -40px auto 0; padding: 0 var(--spacing-xxl); position: relative; }
+        .dynamic-doc-icon { font-size: 72px; line-height: 1; cursor: pointer; transition: transform 0.2s; display: inline-block; }
+        .dynamic-doc-icon:hover { transform: scale(1.1); }
+        .dynamic-doc-title { font-size: 2.5rem; font-weight: 700; color: var(--color-text-primary); border: none; outline: none; width: 100%; padding: var(--spacing-sm) 0; margin-bottom: var(--spacing-md); background: transparent; }
+        .dynamic-doc-title:empty::before { content: 'Untitled'; color: #D1D1D1; cursor: text; }
+        .doc-properties { display: flex; flex-direction: column; gap: 10px; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--color-border); }
+        .doc-prop-row { display: flex; align-items: center; font-size: 14px; }
+        .doc-prop-name { width: 120px; color: var(--color-text-tertiary); display: flex; align-items: center; gap: 6px; }
+        .doc-prop-value { color: var(--color-text-primary); padding: 2px 6px; border-radius: 4px; }
+        .doc-prop-value:hover { background-color: var(--color-bg-sidebar-hover); }
+        
+        /* PLACEHOLDER MEJORADO (SOLO VISUAL) */
+        .dynamic-doc-body { font-size: 1rem; line-height: 1.7; outline: none; min-height: 300px; }
+        /* El placeholder solo se muestra si el bloque está totalmente vacío O tiene la clase .is-empty */
+        .dynamic-doc-body:empty::before,
+        .dynamic-doc-body.is-empty::before { 
+            content: "Press '/' for commands..."; 
+            color: #D1D1D1; 
+            pointer-events: none; /* No editable */
+            display: block; /* Asegurar que se ve como bloque */
+        }
+        /* Ocultar placeholder si el usuario está escribiendo */
+        .dynamic-doc-body:focus::before { opacity: 0.5; }
+        .dynamic-doc-body:not(:empty)::before { display: none; }
+
+        /* --- SLASH COMMANDS SYSTEM (NUEVO & MEJORADO) --- */
+        .slash-command-menu {
+            position: fixed;
+            z-index: 10000;
+            width: 320px;
+            max-height: 360px;
+            overflow-y: auto;
+            background-color: #FFFFFF;
+            border-radius: 8px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0,0,0,0.05);
+            display: none; /* Oculto por defecto */
+            font-family: var(--font-family-primary);
+            padding: 8px 0;
+        }
+
+        .slash-command-menu.is-visible {
+            display: block;
+            animation: fadeInScale 0.1s ease-out;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .slash-group-title {
+            padding: 8px 16px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #9CA3AF;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .slash-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .slash-item:hover, .slash-item.is-selected {
+            background-color: #F3F4F6; /* Color hover AppFlowy */
+        }
+
+        .slash-item-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            flex-shrink: 0;
+            color: #4B5563;
+        }
+
+        .slash-item-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .slash-item-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1F2937;
+        }
+
+        .slash-item-desc {
+            font-size: 12px;
+            color: #6B7280;
+            margin-top: 1px;
+        }
+
+        /* --- ESTILOS DE BLOQUES INSERTADOS (REALES) --- */
+        
+        /* Bloque Toggle */
+        details.af-block-toggle { margin: 8px 0; }
+        details.af-block-toggle summary { cursor: pointer; font-weight: 600; outline: none; list-style: none; display: flex; align-items: center; gap: 6px; }
+        details.af-block-toggle summary::marker { display: none; }
+        details.af-block-toggle summary::before { content: '▶'; font-size: 10px; transition: transform 0.2s; color: #9CA3AF; }
+        details.af-block-toggle[open] summary::before { transform: rotate(90deg); }
+        details.af-block-toggle .toggle-content { padding-left: 18px; margin-top: 4px; border-left: 2px solid #F3F4F6; }
+
+        /* Bloque Callout */
+        .af-block-callout {
+            background-color: #F0F5FF;
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            gap: 12px;
+            margin: 12px 0;
+            border: 1px solid #D1E0FF;
+            align-items: flex-start;
+        }
+        .af-callout-icon { font-size: 1.2rem; }
+
+        /* Bloque Cita */
+        .af-block-quote {
+            border-left: 4px solid #111827;
+            padding-left: 16px;
+            font-style: italic;
+            font-size: 1.1em;
+            color: #4B5563;
+            margin: 12px 0;
+            background: transparent;
+        }
+
+        /* Bloque Código */
+        .af-block-code {
+            background-color: #F9FAFB;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+            color: #374151;
+            border: 1px solid #E5E7EB;
+            margin: 12px 0;
+            white-space: pre-wrap;
+            position: relative;
+        }
+        .af-block-code::before { content: 'Code'; position: absolute; right: 8px; top: 8px; font-size: 10px; color: #9CA3AF; text-transform: uppercase; }
+
+        /* Bloque Divider */
+        .af-block-divider { border: none; border-top: 1px solid #E5E7EB; margin: 24px 0; }
+
+        /* Bloque Checkbox */
+        .af-block-todo { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+        .af-block-todo input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #007AFF; }
+        .af-block-todo.is-checked span { text-decoration: line-through; color: #9CA3AF; }
+
+        /* Bloque Tabla Simple */
+        .af-block-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; border-radius: 6px; overflow: hidden; border: 1px solid #E5E7EB; }
+        .af-block-table th { background-color: #F9FAFB; font-weight: 600; text-align: left; padding: 10px; border-bottom: 1px solid #E5E7EB; color: #4B5563; }
+        .af-block-table td { padding: 10px; border-bottom: 1px solid #E5E7EB; color: #1F2937; }
+        .af-block-table tr:last-child td { border-bottom: none; }
+
+        /* Bloque Kanban (Preview) */
+        .af-block-kanban-preview { 
+            display: flex; gap: 12px; padding: 16px; background-color: #F9FAFB; 
+            border: 1px solid #E5E7EB; border-radius: 8px; margin: 12px 0; overflow-x: auto; 
+        }
+        .af-kanban-col { min-width: 160px; background: #FFF; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; }
+        .af-kanban-header { font-size: 12px; font-weight: 600; color: #6B7280; margin-bottom: 8px; text-transform: uppercase; }
+        .af-kanban-card { background: #FFF; border: 1px solid #E5E7EB; padding: 8px; border-radius: 4px; margin-bottom: 6px; font-size: 13px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+        /* MEDIA QUERIES */
+        @media (min-width: 600px) and (max-width: 1024px) {
+            .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 2000; transform: translateX(-100%); box-shadow: var(--shadow-md); }
+            .sidebar.is-open { transform: translateX(0); }
+            .sidebar-toggle-desktop { display: none; } .sidebar-toggle-mobile { display: block; }
+            .sidebar-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.4); z-index: 1999; display: none; }
+            .sidebar-overlay.is-open { display: block; }
+        }
+        @media (max-width: 600px) {
+            body { font-size: 14px; }
+            .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 85%; max-width: 300px; z-index: 2000; transform: translateX(-100%); box-shadow: var(--shadow-md); }
+            .sidebar.is-open { transform: translateX(0); }
+            .sidebar-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.4); z-index: 1999; display: none; }
+            .sidebar-overlay.is-open { display: block; }
+            .sidebar-toggle-desktop { display: none; } .sidebar-toggle-mobile { display: block; }
+            .topbar { padding: 0 var(--spacing-lg); } .breadcrumbs { display: none; } .topbar-right .icon-btn { display: none; } .topbar-right .btn { padding: var(--spacing-sm) var(--spacing-md); font-size: 14px; } .topbar-right .avatar { display: flex; }
+            .page-content-wrapper.ai-wrapper, .page-content-wrapper .new-page-wrapper, .page-content-wrapper .templates-page-content, .page-content-wrapper#page-projects, .page-content-wrapper .new-page-canvas { padding: var(--spacing-lg); }
+            .page-header-image { height: 120px; }
+            .ai-card-header h2 { font-size: 1.1rem; } .ai-summary-list, .ai-todo-list { font-size: 15px; }
+            .templates-page-content { flex-direction: column; gap: var(--spacing-xl); } .templates-nav-sidebar { width: 100%; position: static; } .templates-main-header h1 { font-size: 1.75rem; } .templates-grid { grid-template-columns: 1fr; }
+            .page-title-input, .canvas-title-editable, .page-document-content h1 { font-size: 2rem; } .page-document-content h2 { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div id="toast-notification" class="toast-notification"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="app-sidebar">
+            <header class="sidebar-header">
+                <div class="sidebar-workspace">
+                    <div class="sidebar-workspace-logo">A</div>
+                    <span>AppFlowy</span>
+                </div>
+                <button class="icon-btn sidebar-toggle-desktop" id="sidebar-toggle-desktop" title="Collapse sidebar">
+                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w000/svg"><path d="M18.5 12L15.5 9L14.7929 9.70707L17.0858 12L14.7929 14.2929L15.5 15L18.5 12Z" fill="currentColor"/><path d="M13.5 12L10.5 9L9.79293 9.70707L12.0858 12L9.79293 14.2929L10.5 15L13.5 12Z" fill="currentColor"/><path d="M6 9L5.29293 9.70707L7.58582 12L5.29293 14.2929L6 15L9 12L6 9Z" fill="currentColor"/></svg>
+                </button>
+            </header>
+            
+            <nav class="sidebar-nav-main">
+                <ul class="sidebar-nav-list">
+                    <li>
+                        <a href="#" class="nav-item-link" data-page="new-page">
+                            <span class="nav-item-link-icon-emoji">📁</span>
+                            <span>Product docs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item-link" data-page="favorites">
+                            <span class="nav-item-link-icon-emoji">⭐</span>
+                            <span>Favorites</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item-link" data-page="wiki">
+                            <span class="nav-item-link-icon-emoji">🏢</span>
+                            <span>Company Wiki</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="#" class="nav-item-link is-open" id="nav-toggle-teamspace">
+                            <svg class="icon-svg nav-item-toggle" viewBox="0 0 24 24" xmlns="http://www.w000/svg"><path d="M16.59 8.59003L12 13.17L7.41 8.59003L6 10L12 16L18 10L16.59 8.59003Z" fill="currentColor"/></svg>
+                            <span class="nav-item-link-icon-emoji">👥</span>
+                            <span>Team Space</span>
+                        </a>
+                        <ul class="sidebar-nav-list is-nested" id="nav-submenu-teamspace">
+                            <li>
+                                <a href="#" class="nav-item-link" data-page="projects">
+                                    <span class="nav-item-link-icon-emoji">✨</span>
+                                    <span>Projects</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="nav-item-link" data-page="okrs">
+                                    <span class="nav-item-link-icon-emoji">🎯</span>
+                                    <span>OKRs</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="nav-item-link is-active" data-page="ask-ai">
+                                    <span class="nav-item-link-icon-emoji">🔮</span>
+                                    <span>Ask AI</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="nav-item-link" data-page="hr-tracker">
+                                    <span class="nav-item-link-icon-emoji">🧑‍💻</span>
+                                    <span>HR Team Tracker</span>
+                                </a>
+                            </li>
+                             <li>
+                                <a href="#" class="nav-item-link" data-page="community">
+                                    <span class="nav-item-link-icon-emoji">🤝</span>
+                                    <span>Community Resources</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    
+                    <li>
+                        <a href="#" class="nav-item-link" data-page="hr-recruiting">
+                            <span class="nav-item-link-icon-emoji">🧑‍💼</span>
+                            <span>HR & Recruiting</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <footer class="sidebar-footer">
+                <ul class="sidebar-nav-list">
+                     <li>
+                        <a href="#" class="nav-item-link" data-page="templates">
+                            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w000/svg"><path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM18 20H6V4H13V9H18V20Z" fill="currentColor"/></svg>
+                            <span>Templates</span>
+                        </a>
+                    </li>
+                     <li>
+                        <a href="#" class="nav-item-link" data-page="trash">
+                            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w000/svg"><path d="M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM19 4H15.5L14.5 3H9.5L8.5 4H5V6H19V4Z" fill="currentColor"/></svg>
+                            <span>Trash</span>
+                        </a>
+                    </li>
+                </ul>
+            </footer>
+        </aside>
+        
+        <div class="main-container">
+            <header class="topbar" id="app-topbar">
+                <div class="topbar-left">
+                    <button class="icon-btn sidebar-toggle-mobile" id="sidebar-toggle-mobile" title="Open menu">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w000/svg"><path d="M3 18H21V16H3V18ZM3 13H21V11H3V13ZM3 6V8H21V6H3Z" fill="currentColor"/></svg>
+                    </button>
+                    <nav class="breadcrumbs" id="app-breadcrumbs">
+                        <!-- JS Dinámico -->
+                    </nav>
+                </div>
+                <div class="topbar-right">
+                    <button class="btn btn-primary">Share</button>
+                    <button class="icon-btn" title="Settings">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M19.4395 12.9926C19.4395 13.5449 18.9918 13.9926 18.4395 13.9926C17.8872 13.9926 17.4395 13.5449 17.4395 12.9926C17.4395 12.4403 17.8872 11.9926 18.4395 11.9926C18.9918 11.9926 19.4395 12.4403 19.4395 12.9926Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M12.9926 13.9926C13.5449 13.9926 13.9926 13.5449 13.9926 12.9926C13.9926 12.4403 13.5449 11.9926 12.9926 11.9926C12.4403 11.9926 11.9926 12.4403 11.9926 12.9926C11.9926 13.5449 12.4403 13.9926 12.9926 13.9926Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.54563 13.9926C7.09792 13.9926 7.54563 13.5449 7.54563 12.9926C7.54563 12.4403 7.09792 11.9926 6.54563 11.9926C5.99334 11.9926 5.54563 12.4403 5.54563 12.9926C5.54563 13.5449 5.99334 13.9926 6.54563 13.9926Z" fill="currentColor"/></svg>
+                    </button>
+                    <div class="avatar" title="Stephanie">S</div>
+                </div>
+            </header>
+            
+            <main class="content-area" id="app-content">
+                
+                <!-- ASK AI (RESTAURADO) -->
+                <div class="ai-wrapper page-content-wrapper is-active" id="page-ask-ai">
+                    <div class="ai-prompt-box">
+                        <p>Generate a TL;DR across these pages and generate next steps</p>
+                        <div class="ai-prompt-pills">
+                            <button class="ai-pill-btn"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M17.5 5.83331H2.5V14.1666H17.5V5.83331Z" fill="currentColor"/></svg><span>Product roadmap</span></button>
+                            <button class="ai-pill-btn"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 17.5C14.1421 17.5 17.5 14.1421 17.5 10C17.5 5.85786 14.1421 2.5 10 2.5C5.85786 2.5 2.5 5.85786 2.5 10C2.5 14.1421 5.85786 17.5 10 17.5Z" fill="currentColor"/><path d="M10 17.5L10 2.5" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M17.5 10L2.5 10" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg><span>Market analysis</span></button>
+                            <button class="ai-pill-btn"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5.83331V14.1666M5.83331 9.99998H14.1666" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Additional context</span></button>
+                        </div>
+                    </div>
+                    <div class="ai-card" id="ai-summary-card">
+                        <div class="ai-card-header"><div class="ai-card-icon"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10.8333 9.16669V14.1667M10.8333 5.83335H10.8416M17.5 10C17.5 14.1421 14.1421 17.5 10 17.5C5.85786 17.5 2.5 14.1421 2.5 10C2.5 5.85786 5.85786 2.5 10 2.5C14.1421 2.5 17.5 5.85786 17.5 10Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>In Summary:</h2></div>
+                        <ul class="ai-summary-list" id="ai-summary-list"><li>When we say things will take a short amount of time, they will take less time.</li><li>Startup founders should launch sooner than they think.</li><li>Allow your optimism shape your reality—it will serve you well.</li><li>...</li></ul>
+                    </div>
+                    <div class="ai-progress-bar" id="ai-progress-bar"></div>
+                    <div class="ai-card" id="ai-todo-card">
+                        <div class="ai-card-header"><div class="ai-card-icon"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M8.33331 12.5L15 5.83331M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>To-do list:</h2></div>
+                        <ul class="ai-todo-list" id="ai-todo-list">
+                            <li class="ai-todo-item"><span class="custom-checkbox"></span><span contenteditable="true">Analyze data from user testing and discuss findings</span></li>
+                            <li class="ai-todo-item"><span class="custom-checkbox"></span><span contenteditable="true">Draft product requirements and incorporate feedback</span></li>
+                            <li class="ai-todo-item"><span class="custom-checkbox"></span><span contenteditable="true"></span></li>
+                        </ul>
+                    </div>
+                    <div class="ai-save-action"><button class="btn btn-ghost" id="ai-save-page-btn">Save as a page</button></div>
+                    <form class="ai-input-bar" id="ai-input-form">
+                        <input type="text" placeholder="Ask AppFlowy AI" id="ai-input-text">
+                        <button type="submit" class="btn btn-send" title="Send"><svg class="icon-svg" style="color: white;" viewBox="0 0 20 20" fill="none"><path d="M2.5 17.5L17.5 10L2.5 2.5V8.33333L12.5 10L2.5 11.6667V17.5Z" fill="currentColor"/></svg></button>
+                    </form>
+                </div> 
+                
+                <!-- PROJECTS / KANBAN (RESTAURADO) -->
+                <div class="page-content-wrapper" id="page-projects">
+                    <div class="page-header-controls">
+                        <button class="control-btn is-active"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M17.5 5H2.5C2.22386 5 2 5.22386 2 5.5V9.5C2 9.77614 2.22386 10 2.5 10H17.5C17.7761 10 18 9.77614 18 9.5V5.5C18 5.22386 17.7761 5 17.5 5Z" fill="currentColor"/><path d="M17.5 11H2.5C2.22386 11 2 11.2239 2 11.5V15.5C2 15.7761 2.22386 16 2.5 16H17.5C17.7761 16 18 15.7761 18 15.5V11.5C18 11.2239 17.7761 11 17.5 11Z" fill="currentColor"/></svg><span>Task Tracker</span></button>
+                        <button class="control-btn"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M2.5 5.83331H17.5V14.1666H2.5V5.83331Z" fill="currentColor" opacity="0.3"/><path d="M2.5 3.33331C1.58333 3.33331 0.833313 4.08331 0.833313 4.99998V15C0.833313 15.9166 1.58333 16.6666 2.5 16.6666H17.5C18.4167 16.6666 19.1667 15.9166 19.1667 15V4.99998C19.1667 4.08331 18.4167 3.33331 17.5 3.33331H2.5ZM17.5 15H2.5V5.00002H17.5V15Z" fill="currentColor"/></svg><span>Inbox</span></button>
+                        <button class="control-btn"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 1.66669H4.16667C3.24619 1.66669 2.5 2.41288 2.5 3.33335V16.6667C2.5 17.5871 3.24619 18.3334 4.16667 18.3334H15.8333C16.7538 18.3334 17.5 17.5871 17.5 16.6667V3.33335C17.5 2.41288 16.7538 1.66669 15.8333 1.66669ZM15.8333 16.6667H4.16667V3.33335H15.8333V16.6667Z" fill="currentColor" opacity="0.3"/><path d="M14.1667 5.83331H5.83333V7.49998H14.1667V5.83331ZM14.1667 9.16669H5.83333V10.8334H14.1667V9.16669ZM11.6667 12.5H5.83333V14.1667H11.6667V12.5Z" fill="currentColor"/></svg><span>By Deadline</span></button>
+                        <span class="control-divider"></span>
+                        <button class="control-btn"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5.83331V14.1666M5.83331 9.99998H14.1666" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New</span></button>
+                    </div>
+
+                    <div class="kanban-board" id="kanban-board">
+                        <div class="kanban-column">
+                            <div class="kanban-column-header"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" fill="currentColor"/></svg><span>Planning</span><span class="count-badge">3</span></div>
+                            <div class="kanban-column-content" data-column-id="planning">
+                                <div class="kanban-card" draggable="true" data-card-id="c1">
+                                    <div class="kanban-card-title"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Gather customer feedback</span></div>
+                                    <div class="kanban-card-assignees"><div class="avatar-small avatar-small-emma">E</div><span>Emma Cheung</span></div>
+                                    <div class="kanban-card-subtasks"><span class="subtask-item">Sep 6 - 17</span><span class="subtask-item"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M8.33331 12.5L15 5.83331M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Send surveys</span></div>
+                                    <div class="kanban-card-tags"><span class="tag tag-planning">Planning</span><span class="tag tag-research">Research</span></div>
+                                    <div class="kanban-card-footer"><div class="progress-bar-container"><div class="progress-bar-fill" style="width: 66%;"></div></div><span class="progress-percent">66%</span></div>
+                                </div>
+                                <div class="kanban-card" draggable="true" data-card-id="c2"><div class="kanban-card-title"><span>QA testing</span></div></div>
+                                <div class="kanban-card" draggable="true" data-card-id="c3"><div class="kanban-card-title"><span>Competitive analysis</span></div></div>
+                                <div class="kanban-add-new-card"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5.83331V14.1666M5.83331 9.99998H14.1666" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New</span></div>
+                            </div>
+                        </div>
+                        <div class="kanban-column">
+                            <div class="kanban-column-header"><svg class="icon-svg" style="color: #F59E0B;" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" fill="currentColor"/></svg><span>In progress</span><span class="count-badge">2</span></div>
+                            <div class="kanban-column-content" data-column-id="in-progress">
+                                <div class="kanban-card" draggable="true" data-card-id="c4">
+                                    <div class="kanban-card-title"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Develop a launch plan and draft marketing copies</span></div>
+                                    <div class="kanban-card-assignees"><div class="avatar-small avatar-small-mathias">M</div><span>Mathias</span></div>
+                                    <div class="kanban-card-subtasks"><span class="subtask-item"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Strategy alignment</span></div>
+                                    <div class="kanban-card-tags"><span class="tag tag-brand">Brand</span><span class="tag tag-marketing">Marketing</span></div>
+                                    <div class="kanban-card-footer"><div class="progress-bar-container"><div class="progress-bar-fill" style="width: 58%;"></div></div><span class="progress-percent">58%</span></div>
+                                </div>
+                                <div class="kanban-card" draggable="true" data-card-id="c5">
+                                    <div class="kanban-card-title"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Update product guide</span></div>
+                                    <div class="kanban-card-assignees"><div class="avatar-small">R</div><span>Richard</span></div>
+                                    <div class="kanban-card-subtasks"><span class="subtask-item">Aug 21 - 30</span><span class="subtask-item"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Content review</span></div>
+                                    <div class="kanban-card-tags"><span class="tag tag-website">Website</span><span class="tag tag-ops">Operations</span></div>
+                                    <div class="kanban-card-footer"><div class="progress-bar-container"><div class="progress-bar-fill" style="width: 66%;"></div></div><span class="progress-percent">66%</span></div>
+                                </div>
+                                <div class="kanban-add-new-card"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5.83331V14.1666M5.83331 9.99998H14.1666" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New</span></div>
+                            </div>
+                        </div>
+                        <div class="kanban-column">
+                            <div class="kanban-column-header"><svg class="icon-svg" style="color: #10B981;" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" fill="currentColor"/></svg><span>Done</span><span class="count-badge">1</span></div>
+                            <div class="kanban-column-content" data-column-id="done">
+                                <div class="kanban-card" draggable="true" data-card-id="c6">
+                                    <div class="kanban-card-title"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Design the onboarding flow</span></div>
+                                    <div class="kanban-card-assignees"><div class="avatar-small">S</div><span>Soulisa</span></div>
+                                    <div class="kanban-card-subtasks"><span class="subtask-item">Jul 1 - 31</span><span class="subtask-item"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M8.33331 12.5L15 5.83331M15.8333 9.99998V15.8333C15.8333 16.2753 15.6577 16.6993 15.3452 17.0118C15.0326 17.3244 14.6087 17.5 14.1667 17.5H5.83331C5.39129 17.5 4.96736 17.3244 4.6548 17.0118C4.34224 16.6993 4.16665 16.2753 4.16665 15.8333V4.16665C4.16665 3.72462 4.34224 3.30068 4.6548 2.98812C4.96736 2.67556 5.39129 2.49998 5.83331 2.49998H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>User testing</span></div>
+                                    <div class="kanban-card-tags"><span class="tag tag-website">Website</span><span class="tag tag-onboarding">Onboarding</span></div>
+                                    <div class="kanban-card-footer"><div class="progress-bar-container"><div class="progress-bar-fill" style="width: 100%;"></div></div><span class="progress-percent">100%</span></div>
+                                </div>
+                                <div class="kanban-add-new-card"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5.83331V14.1666M5.83331 9.99998H14.1666" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New</span></div>
+                            </div>
+                        </div>
+                        <div class="kanban-add-new-column"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5.83331V14.1666M5.83331 9.99998H14.1666" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New section</span></div>
+                    </div>
+                </div>
+                
+                <div class="page-content-wrapper" id="page-okrs">
+                    <div class="ai-wrapper">
+                        <h1>🎯 OKRs</h1>
+                        <p>Este es el contenido de la página de OKRs (Objetivos y Resultados Clave).</p>
+                    </div>
+                </div>
+
+                <!-- NEW PAGE (MODIFICADO CON MENÚ DESPLEGABLE) -->
+                <div class="page-content-wrapper" id="page-new-page">
+                    <div class="page-header-image"></div>
+                    <div class="new-page-wrapper page-document-content">
+                        <!-- Envoltorio para título con menú desplegable -->
+                        <div class="page-title-container" id="product-docs-header-wrapper" style="position: relative;">
+                            <h1 id="product-docs-trigger" class="clickable-title">📁 Product docs <span class="toggle-icon">▼</span></h1>
+                            <!-- Menú Desplegable Estilo AppFlowy -->
+                            <div id="product-docs-dropdown" class="product-docs-dropdown">
+                                <div class="dropdown-item"><span class="dropdown-item-icon">📁</span><span>Product docs</span></div>
+                                <div class="dropdown-divider"></div>
+                                <div class="dropdown-item" id="create-first-doc-action"><span class="dropdown-item-icon">📝</span><span>Create your first doc</span></div>
+                                <div class="dropdown-item"><span class="dropdown-item-icon">🚀</span><span>How to manage tasks</span></div>
+                                <div class="dropdown-item"><span class="dropdown-item-icon">💊</span><span>Community resources</span></div>
+                            </div>
+                        </div>
+                        
+                        <h2>👋 Getting started</h2>
+                        <p><a href="#">Download</a> for macOS, Windows, Linux, iOS, and Android</p>
+                        <h2>👩‍💻 Basics</h2>
+                        <ul class="emoji-list">
+                            <li data-emoji="☑️">Click anywhere and just typing.</li>
+                            <li data-emoji="💭">Hit <code>/</code> to select different types of content blocks you can add. Type /bullet to create a list.</li>
+                        </ul>
+                        <h2></h2> 
+                        <ul class="emoji-list">
+                            <li data-emoji="📚"><a href="#">Community resources</a></li>
+                            <li data-emoji="🚀"><a href="#">Create your first doc</a></li>
+                            <li data-emoji="💡"><a href="#">How to manage tasks</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="page-content-wrapper" id="page-favorites"><div class="ai-wrapper"><h1>⭐ Favorites</h1><p>Aquí se mostrarían todas tus páginas favoritas.</p></div></div>
+                <div class="page-content-wrapper" id="page-wiki"><div class="ai-wrapper"><h1>🏢 Company Wiki</h1><p>La página principal de la Wiki de la compañía.</p></div></div>
+                <div class="page-content-wrapper" id="page-hr-tracker"><div class="ai-wrapper"><h1>🧑‍💻 HR Team Tracker</h1></div></div>
+                <div class="page-content-wrapper" id="page-community"><div class="ai-wrapper"><h1>🤝 Community Resources</h1></div></div>
+                <div class="page-content-wrapper" id="page-hr-recruiting"><div class="ai-wrapper"><h1>🧑‍💼 HR & Recruiting</h1></div></div>
+                <div class="page-content-wrapper" id="page-trash"><div class="ai-wrapper"><h1>Trash</h1></div></div>
+
+                <!-- TEMPLATES (RESTAURADO) -->
+                <div class="page-content-wrapper" id="page-templates">
+                    <div class="templates-page-content">
+                        <aside class="templates-nav-sidebar" id="templates-nav">
+                            <div class="templates-nav-search"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><input type="text" placeholder="Search"></div>
+                            <nav><ul class="templates-nav-list"><li><a href="#" class="templates-nav-link is-active" data-template-filter="all">All Templates</a></li></ul><h3 class="templates-nav-heading">By Use Case</h3><ul class="templates-nav-list"><li><a href="#" class="templates-nav-link" data-template-filter="pm"><span>🛠️</span> Project Management</a></li><li><a href="#" class="templates-nav-link" data-template-filter="eng"><span>⚙️</span> Engineering</a></li><li><a href="#" class="templates-nav-link" data-template-filter="startups"><span>🚀</span> Startups</a></li></ul><footer class="templates-nav-footer"><button class="btn btn-ghost-purple">Share your template</button></footer></aside>
+                        <main class="templates-main-content">
+                            <header class="templates-main-header"><h1>Ready to use templates for your teams</h1><p>Project and task management, company handbooks, content calendars, and more.</p></header>
+                            <div class="templates-grid-header"><svg class="icon-svg" viewBox="0 0 20 20" fill="none"><path d="M10 1.25L12.1875 7.8125L18.75 8.75L13.75 13.5625L15 20L10 16.5625L5 20L6.25 13.5625L1.25 8.75L7.8125 7.8125L10 1.25Z" fill="currentColor"/></svg><h2>Featured</h2></div>
+                            <div class="templates-grid" id="templates-grid">
+                                <div class="template-card"><div class="template-card-image" style="background-image: url(https://placehold.co/400x200/E6E0FF/A885FF?text=Template+Preview)"></div><div class="template-card-content"><span class="template-card-icon">🗒️</span><h3>Quick daily notes</h3><p class="template-card-author">by AppFlowy</p><p class="template-card-desc">Keep and organize your notes with AppFlowy.</p></div></div>
+                                <div class="template-card"><div class="template-card-image" style="background-image: url(https://placehold.co/400x200/E0F2FF/72CFF8?text=Template+Preview)"></div><div class="template-card-content"><span class="template-card-icon">🚀</span><h3>Mobile App Launch</h3><p class="template-card-author">by AppFlowy</p><p class="template-card-desc">Manage it all: your tasks, budget, assets, stakeholders, and more....</p></div></div>
+                                <div class="template-card"><div class="template-card-image" style="background-image: url(https://placehold.co/400x200/E0F7FA/7ADDE8?text=Template+Preview)"></div><div class="template-card-content"><span class="template-card-icon">✅</span><h3>Task Tracker</h3><p class="template-card-author">by AppFlowy</p><p class="template-card-desc">Use this template to get things done.</p></div></div>
+                                <div class="template-card"><div class="template-card-image" style="background-image: url(https://placehold.co/400x200/F3E0FF/C580F8?text=Template+Preview)"></div><div class="template-card-content"><span class="template-card-icon">📦</span><h3>Product docs</h3><p class="template-card-author">by AppFlowy</p><p class="template-card-desc">Simple template for product teams to get up and running on AppFlowy....</p></div></div>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- PLANTILLA PARA PÁGINAS NUEVAS (DINÁMICAS) -->
+    <template id="template-dynamic-page">
+        <div style="width: 100%; height: 100%; display: flex; flex-direction: column;">
+            <div class="dynamic-doc-cover" id="doc-cover"><button class="change-cover-btn" id="change-cover-btn">Change cover</button></div>
+            <div class="new-page-canvas">
+                <div class="dynamic-doc-icon-wrapper"><div class="dynamic-doc-icon" id="doc-icon">📄</div></div>
+                <div contenteditable="true" class="dynamic-doc-title" id="doc-title" placeholder="Untitled"></div>
+                <div class="doc-properties">
+                    <div class="doc-prop-row"><div class="doc-prop-name"><span style="font-size:12px;">📅</span> Date</div><div class="doc-prop-value">Dec 6</div></div>
+                    <div class="doc-prop-row"><div class="doc-prop-name"><span style="font-size:12px;">👤</span> Owner</div><div class="doc-prop-value">Natasha</div></div>
+                </div>
+                <!-- CLASE IS-EMPTY agregada para control de placeholder JS -->
+                <div contenteditable="true" class="dynamic-doc-body is-empty" id="doc-content"></div>
+            </div>
+        </div>
+    </template>
+
+    <!-- SLASH COMMAND MENU CONTAINER -->
+    <div id="slash-menu" class="slash-command-menu">
+        <!-- El contenido se inyecta vía JS -->
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // ELEMENTOS GLOBALES
+            const sidebar = document.getElementById('app-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const mobileToggleBtn = document.getElementById('sidebar-toggle-mobile');
+            const breadcrumbsContainer = document.getElementById('app-breadcrumbs');
+            const sidebarContainer = document.getElementById('app-sidebar');
+            const navLinks = document.querySelectorAll('.nav-item-link[data-page]');
+            const appContentContainer = document.getElementById('app-content');
+            const teamspaceSubmenu = document.getElementById('nav-submenu-teamspace');
+            let toastTimeout; 
+
+            // LOGICA SIDEBAR
+            function toggleSidebar() { sidebar.classList.toggle('is-open'); overlay.classList.toggle('is-open'); }
+            if (mobileToggleBtn && sidebar && overlay) { mobileToggleBtn.addEventListener('click', toggleSidebar); overlay.addEventListener('click', toggleSidebar); }
+            function setupNavToggle(toggleId, submenuId) {
+                const navToggle = document.getElementById(toggleId);
+                const navSubmenu = document.getElementById(submenuId);
+                if (navToggle && navSubmenu) {
+                    navToggle.addEventListener('click', function(e) { e.preventDefault(); this.classList.toggle('is-open'); navSubmenu.style.display = (navSubmenu.style.display === 'block') ? 'none' : 'block'; });
+                    navSubmenu.style.display = navToggle.classList.contains('is-open') ? 'block' : 'none';
+                }
+            }
+            setupNavToggle('nav-toggle-teamspace', 'nav-submenu-teamspace');
+
+            // BREADCRUMBS DATA
+            const breadcrumbsData = {
+                'new-page': `<a href="#" class="breadcrumb-item"><span>📁</span><span>Product docs</span></a>`,
+                'favorites': `<a href="#" class="breadcrumb-item"><span>⭐</span><span>Favorites</span></a>`,
+                'wiki': `<a href="#" class="breadcrumb-item"><span>🏢</span><span>Company Wiki</span></a>`,
+                'projects': `<a href="#" class="breadcrumb-item"><span>👥</span><span>Team Space</span></a><span class="breadcrumb-divider">/</span><a href="#" class="breadcrumb-item"><span>✨</span><span>Projects</span></a>`,
+                'okrs': `<a href="#" class="breadcrumb-item"><span>👥</span><span>Team Space</span></a><span class="breadcrumb-divider">/</span><a href="#" class="breadcrumb-item"><span>🎯</span><span>OKRs</span></a>`,
+                'ask-ai': `<a href="#" class="breadcrumb-item"><span>👥</span><span>Team Space</span></a><span class="breadcrumb-divider">/</span><a href="#" class="breadcrumb-item"><span>🔮</span><span>Ask AI</span></a>`,
+                'hr-tracker': `<a href="#" class="breadcrumb-item"><span>👥</span><span>Team Space</span></a><span class="breadcrumb-divider">/</span><a href="#" class="breadcrumb-item"><span>🧑‍💻</span><span>HR Team Tracker</span></a>`,
+                'community': `<a href="#" class="breadcrumb-item"><span>👥</span><span>Team Space</span></a><span class="breadcrumb-divider">/</span><a href="#" class="breadcrumb-item"><span>🤝</span><span>Community Resources</span></a>`,
+                'hr-recruiting': `<a href="#" class="breadcrumb-item"><span>🧑‍💼</span><span>HR & Recruiting</span></a>`,
+                'templates': `<a href="#" class="breadcrumb-item"><span>Templates</span></a>`,
+                'trash': `<a href="#" class="breadcrumb-item"><span>Trash</span></a>`
+            };
+            function showToast(message) {
+                const toast = document.getElementById('toast-notification');
+                if (!toast) return;
+                toast.textContent = message; toast.classList.add('is-visible');
+                if (toastTimeout) clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => { toast.classList.remove('is-visible'); }, 3000);
+            }
+
+            // DB LOCAL
+            const AppFlowyDB = {
+                KEY: 'appflowy_clone_db',
+                init() { if (!localStorage.getItem(this.KEY)) { localStorage.setItem(this.KEY, JSON.stringify({ pages: [] })); } },
+                getAllPages() { return JSON.parse(localStorage.getItem(this.KEY)).pages || []; },
+                getPage(id) { return this.getAllPages().find(p => p.id === id); },
+                createPage(title = 'Untitled') {
+                    const data = JSON.parse(localStorage.getItem(this.KEY));
+                    const newPage = { id: 'doc_' + Date.now(), title: title, icon: '📄', cover: `https://placehold.co/1200x200/${Math.floor(Math.random()*16777215).toString(16)}/FFFFFF?text=Cover`, content: '', createdAt: Date.now(), updatedAt: Date.now() };
+                    data.pages.push(newPage); localStorage.setItem(this.KEY, JSON.stringify(data)); return newPage;
+                },
+                updatePage(id, updates) {
+                    const data = JSON.parse(localStorage.getItem(this.KEY));
+                    const index = data.pages.findIndex(p => p.id === id);
+                    if (index !== -1) { data.pages[index] = { ...data.pages[index], ...updates, updatedAt: Date.now() }; localStorage.setItem(this.KEY, JSON.stringify(data)); return data.pages[index]; }
+                    return null;
+                }
+            };
+            AppFlowyDB.init();
+
+            // RENDERIZADO DINÁMICO
+            let dynamicPageContainer = document.createElement('div');
+            dynamicPageContainer.id = 'page-dynamic-container';
+            dynamicPageContainer.className = 'page-content-wrapper';
+            appContentContainer.appendChild(dynamicPageContainer);
+
+            window.navigateTo = function(pageId) {
+                const targetPane = document.getElementById('page-' + pageId);
+                // 1. Ocultar todo
+                appContentContainer.querySelectorAll('.page-content-wrapper').forEach(pane => pane.classList.remove('is-active'));
+                // 2. Sidebar active
+                sidebarContainer.querySelectorAll('.nav-item-link').forEach(link => link.classList.remove('is-active'));
+                const activeLink = sidebarContainer.querySelector(`.nav-item-link[data-page="${pageId}"]`);
+                if (activeLink) activeLink.classList.add('is-active');
+
+                // 3. Mostrar estático o dinámico
+                if (targetPane) {
+                    targetPane.classList.add('is-active');
+                    if (breadcrumbsData[pageId]) breadcrumbsContainer.innerHTML = breadcrumbsData[pageId];
+                } else {
+                    const pageData = AppFlowyDB.getPage(pageId);
+                    if (pageData) {
+                        renderDynamicPage(pageData);
+                        dynamicPageContainer.classList.add('is-active');
+                        breadcrumbsContainer.innerHTML = `<a href="#" class="breadcrumb-item"><span>👥</span><span>Team Space</span></a><span class="breadcrumb-divider">/</span><a href="#" class="breadcrumb-item"><span>${pageData.icon}</span><span>${pageData.title}</span></a>`;
+                    }
+                }
+                if (sidebar.classList.contains('is-open')) toggleSidebar();
+            };
+
+            function renderDynamicPage(pageData) {
+                const template = document.getElementById('template-dynamic-page');
+                dynamicPageContainer.innerHTML = '';
+                const clone = template.content.cloneNode(true);
+                const cover = clone.getElementById('doc-cover');
+                const icon = clone.getElementById('doc-icon');
+                const title = clone.getElementById('doc-title');
+                const content = clone.getElementById('doc-content');
+                const changeCoverBtn = clone.getElementById('change-cover-btn');
+
+                cover.style.backgroundImage = `url('${pageData.cover}')`;
+                icon.textContent = pageData.icon;
+                title.textContent = pageData.title;
+                if(pageData.content) {
+                    content.innerHTML = pageData.content;
+                    content.classList.remove('is-empty'); // Si hay contenido, quitar placeholder
+                } else {
+                    content.classList.add('is-empty');
+                }
+
+                // Controlar placeholder dinámicamente
+                content.addEventListener('input', function() {
+                    if (this.textContent.trim() === '' && this.children.length === 0) {
+                        this.classList.add('is-empty');
+                    } else {
+                        this.classList.remove('is-empty');
+                    }
+                });
+
+                title.addEventListener('input', debounce(function() {
+                    const newTitle = this.textContent;
+                    AppFlowyDB.updatePage(pageData.id, { title: newTitle });
+                    const sidebarItem = document.querySelector(`.nav-item-link[data-page="${pageData.id}"] span:last-child`);
+                    if(sidebarItem) sidebarItem.textContent = newTitle;
+                }, 500));
+                content.addEventListener('input', debounce(function() { AppFlowyDB.updatePage(pageData.id, { content: this.innerHTML }); }, 1000));
+                changeCoverBtn.addEventListener('click', function() {
+                    const randomColor = Math.floor(Math.random()*16777215).toString(16);
+                    const newCoverUrl = `https://placehold.co/1200x200/${randomColor}/FFFFFF?text=New+Cover`;
+                    cover.style.backgroundImage = `url('${newCoverUrl}')`;
+                    AppFlowyDB.updatePage(pageData.id, { cover: newCoverUrl });
+                });
+                dynamicPageContainer.appendChild(clone);
+            }
+            function debounce(func, wait) { let timeout; return function(...args) { clearTimeout(timeout); timeout = setTimeout(() => func.apply(this, args), wait); }; }
+            function renderSidebarFromDB() {
+                const pages = AppFlowyDB.getAllPages();
+                pages.forEach(page => {
+                    if(document.querySelector(`.nav-item-link[data-page="${page.id}"]`)) return;
+                    const li = document.createElement('li');
+                    li.innerHTML = `<a href="#" class="nav-item-link" data-page="${page.id}"><span class="nav-item-link-icon-emoji">${page.icon}</span><span>${page.title}</span></a>`;
+                    teamspaceSubmenu.appendChild(li);
+                    li.querySelector('a').addEventListener('click', function(e) { e.preventDefault(); window.navigateTo(page.id); });
+                });
+            }
+
+            // --- LÓGICA DEL MENÚ DESPLEGABLE ---
+            const trigger = document.getElementById('product-docs-trigger');
+            const dropdown = document.getElementById('product-docs-dropdown');
+            const headerWrapper = document.getElementById('product-docs-header-wrapper');
+            const createDocBtn = document.getElementById('create-first-doc-action');
+
+            if (trigger && dropdown) {
+                trigger.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isVisible = dropdown.classList.contains('is-visible');
+                    if (isVisible) { dropdown.classList.remove('is-visible'); headerWrapper.classList.remove('dropdown-open'); }
+                    else { dropdown.classList.add('is-visible'); headerWrapper.classList.add('dropdown-open'); }
+                });
+                document.addEventListener('click', function(e) {
+                    if (!headerWrapper.contains(e.target)) { dropdown.classList.remove('is-visible'); headerWrapper.classList.remove('dropdown-open'); }
+                });
+                if (createDocBtn) {
+                    createDocBtn.addEventListener('click', function() {
+                        const newPage = AppFlowyDB.createPage('Untitled');
+                        renderSidebarFromDB();
+                        window.navigateTo(newPage.id);
+                        showToast('New page created successfully');
+                        dropdown.classList.remove('is-visible');
+                    });
+                }
+            }
+
+            // --- RESTAURACIÓN LOGICA KANBAN Y ASK AI ---
+            // Kanban Drag & Drop
+            appContentContainer.addEventListener('dragstart', function(e) {
+                if (e.target.classList.contains('kanban-card')) {
+                    const kanbanBoard = e.target.closest('.kanban-board');
+                    if (!kanbanBoard) return;
+                    kanbanBoard.draggingCard = e.target;
+                    e.dataTransfer.setData('text/plain', kanbanBoard.draggingCard.dataset.cardId);
+                    setTimeout(() => { kanbanBoard.draggingCard.classList.add('is-dragging'); }, 0);
+                    kanbanBoard.dragOverPlaceholder = document.createElement('div');
+                    kanbanBoard.dragOverPlaceholder.classList.add('kanban-drag-over');
+                    kanbanBoard.draggingCard.parentNode.insertBefore(kanbanBoard.dragOverPlaceholder, kanbanBoard.draggingCard.nextSibling);
+                }
+            });
+            appContentContainer.addEventListener('dragend', function(e) {
+                const kanbanBoard = e.target.closest('.kanban-board');
+                if (kanbanBoard && kanbanBoard.draggingCard) {
+                    kanbanBoard.draggingCard.classList.remove('is-dragging');
+                    kanbanBoard.draggingCard = null;
+                    if (kanbanBoard.dragOverPlaceholder) { kanbanBoard.dragOverPlaceholder.remove(); kanbanBoard.dragOverPlaceholder = null; }
+                }
+            });
+            appContentContainer.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                const columnContent = e.target.closest('.kanban-column-content');
+                if (columnContent) {
+                    const kanbanBoard = columnContent.closest('.kanban-board');
+                    if (!kanbanBoard || !kanbanBoard.dragOverPlaceholder) return;
+                    const cards = [...columnContent.querySelectorAll('.kanban-card:not(.is-dragging)')];
+                    const afterElement = cards.find(card => {
+                        const rect = card.getBoundingClientRect();
+                        return e.clientY < rect.top + rect.height / 2;
+                    });
+                    if (afterElement) { columnContent.insertBefore(kanbanBoard.dragOverPlaceholder, afterElement); } else { columnContent.appendChild(kanbanBoard.dragOverPlaceholder); }
+                }
+            });
+            appContentContainer.addEventListener('drop', function(e) {
+                e.preventDefault();
+                const columnContent = e.target.closest('.kanban-column-content');
+                if (columnContent) {
+                    const kanbanBoard = columnContent.closest('.kanban-board');
+                    if (!kanbanBoard || !kanbanBoard.draggingCard) return;
+                    if (kanbanBoard.dragOverPlaceholder) { columnContent.insertBefore(kanbanBoard.draggingCard, kanbanBoard.dragOverPlaceholder); }
+                }
+            });
+
+            // Ask AI Logic
+            const askAiPage = document.getElementById('page-ask-ai');
+            if (askAiPage) {
+                const todoList = document.getElementById('ai-todo-list');
+                const savePageBtn = document.getElementById('ai-save-page-btn');
+                const aiForm = document.getElementById('ai-input-form');
+                const aiInput = document.getElementById('ai-input-text');
+                const progressBar = document.getElementById('ai-progress-bar');
+                const summaryList = document.getElementById('ai-summary-list');
+                
+                if (todoList) {
+                    todoList.addEventListener('click', function(e) { if (e.target.classList.contains('custom-checkbox')) { e.target.classList.toggle('is-checked'); e.target.closest('.ai-todo-item').classList.toggle('is-completed'); } });
+                    todoList.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' && e.target.getAttribute('contenteditable') === 'true') {
+                            e.preventDefault();
+                            const currentItem = e.target.closest('.ai-todo-item');
+                            const newItem = document.createElement('li'); newItem.className = 'ai-todo-item';
+                            newItem.innerHTML = `<span class="custom-checkbox"></span><span contenteditable="true"></span>`;
+                            currentItem.parentNode.insertBefore(newItem, currentItem.nextSibling); newItem.querySelector('span[contenteditable="true"]').focus();
+                        }
+                    });
+                }
+                if (savePageBtn) {
+                    savePageBtn.addEventListener('click', function() {
+                        const newPage = AppFlowyDB.createPage(`AI Summary (${new Date().toLocaleTimeString()})`);
+                        newPage.content = "<h1>Summary Saved</h1>" + document.getElementById('ai-summary-card').innerHTML + document.getElementById('ai-todo-card').innerHTML;
+                        AppFlowyDB.updatePage(newPage.id, { content: newPage.content });
+                        renderSidebarFromDB(); window.navigateTo(newPage.id); showToast('Page saved successfully!');
+                    });
+                }
+                if (aiForm) {
+                    aiForm.addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        const prompt = aiInput.value.trim();
+                        if (prompt === '') return;
+                        aiInput.value = ''; progressBar.classList.add('is-loading');
+                        summaryList.innerHTML = '<li>Generating summary...</li>'; todoList.innerHTML = '<li class="ai-todo-item"><span>Generating tasks...</span></li>';
+                        setTimeout(() => {
+                            progressBar.classList.remove('is-loading');
+                            summaryList.innerHTML = `<li>This is a mock summary based on your prompt: "${prompt}".</li><li>The AI model suggests focusing on core features.</li>`;
+                            todoList.innerHTML = `<li class="ai-todo-item"><span class="custom-checkbox"></span><span contenteditable="true">Define core features for "${prompt}"</span></li><li class="ai-todo-item"><span class="custom-checkbox"></span><span contenteditable="true">Perform competitor research</span></li>`;
+                        }, 2000);
+                    });
+                }
+            }
+
+            // INIT
+            navLinks.forEach(link => { link.addEventListener('click', function(e) { e.preventDefault(); window.navigateTo(this.dataset.page); }); });
+            renderSidebarFromDB();
+            const initialActiveLink = sidebarContainer.querySelector('.nav-item-link.is-active');
+            if (initialActiveLink) {
+                const id = initialActiveLink.dataset.page;
+                if(breadcrumbsData[id]) breadcrumbsContainer.innerHTML = breadcrumbsData[id];
+            } else { if(navLinks.length > 0) window.navigateTo(navLinks[0].dataset.page); }
+        });
+
+        /* --- SISTEMA DE SLASH COMMANDS (MEJORADO CON BLOQUES REALES) --- */
+        (function initSlashCommands() {
+            // 1. Configuración y Datos
+            const menu = document.getElementById('slash-menu');
+            let activeIndex = 0;
+            let filteredCommands = [];
+            let savedRange = null; // Para recordar dónde estaba el cursor
+            let triggerNode = null; // El nodo de texto donde se escribió "/"
+
+            const commandsData = [
+                // TEXTO Y ESTRUCTURA
+                { cat: 'Basic', id: 'text', name: 'Text', desc: 'Just start writing with plain text.', icon: '📝' },
+                { cat: 'Basic', id: 'h1', name: 'Heading 1', desc: 'Big section heading.', icon: 'H1' },
+                { cat: 'Basic', id: 'h2', name: 'Heading 2', desc: 'Medium section heading.', icon: 'H2' },
+                { cat: 'Basic', id: 'h3', name: 'Heading 3', desc: 'Small section heading.', icon: 'H3' },
+                { cat: 'Basic', id: 'todo', name: 'To-do list', desc: 'Track tasks with a todo list.', icon: '☐' },
+                { cat: 'Basic', id: 'bullet', name: 'Bulleted list', desc: 'Create a simple bulleted list.', icon: '•' },
+                { cat: 'Basic', id: 'number', name: 'Numbered list', desc: 'Create a list with numbering.', icon: '1.' },
+                { cat: 'Basic', id: 'toggle', name: 'Toggle list', desc: 'Toggles can hide and show content.', icon: '▶' },
+                { cat: 'Basic', id: 'quote', name: 'Quote', desc: 'Capture a quote.', icon: '❝' },
+                { cat: 'Basic', id: 'divider', name: 'Divider', desc: 'Visually divide blocks.', icon: '―' },
+                { cat: 'Basic', id: 'callout', name: 'Callout', desc: 'Make writing stand out.', icon: '💡' },
+                { cat: 'Basic', id: 'link', name: 'Link', desc: 'Link to a website.', icon: '🔗' },
+                { cat: 'Basic', id: 'code', name: 'Code', desc: 'Capture a code snippet.', icon: '{}' },
+                
+                // MULTIMEDIA
+                { cat: 'Media', id: 'image', name: 'Image', desc: 'Upload or embed an image.', icon: '🖼️' },
+                { cat: 'Media', id: 'video', name: 'Video', desc: 'Embed a video.', icon: '🎥' },
+                { cat: 'Media', id: 'file', name: 'File', desc: 'Upload a file.', icon: '📁' },
+                { cat: 'Media', id: 'embed', name: 'Embed', desc: 'Embed content from other sites.', icon: '🔌' },
+
+                // BASES DE DATOS (REALES)
+                { cat: 'Database', id: 'table', name: 'Table', desc: 'Add a simple table.', icon: '▦' },
+                { cat: 'Database', id: 'board', name: 'Board', desc: 'Kanban board view.', icon: '📋' },
+                { cat: 'Database', id: 'calendar', name: 'Calendar', desc: 'Calendar view.', icon: '📅' },
+                { cat: 'Database', id: 'grid', name: 'Grid', desc: 'Spreadsheet view.', icon: '⊞' },
+                { cat: 'Database', id: 'database', name: 'Database', desc: 'New database.', icon: '🗄️' },
+                
+                // NAVEGACION & OTROS
+                { cat: 'Advanced', id: 'page', name: 'Page', desc: 'Embed a sub-page.', icon: '📄' },
+                { cat: 'Advanced', id: 'date', name: 'Date', desc: 'Insert current date.', icon: '📆' },
+                { cat: 'Advanced', id: 'equation', name: 'Equation', desc: 'Math equation (LaTeX).', icon: '∑' }
+            ];
+
+            // 2. Funciones Core
+            function openMenu(rect) {
+                menu.classList.add('is-visible');
+                // Posicionar menú cerca del cursor
+                const top = rect.top + window.scrollY + 24;
+                const left = rect.left + window.scrollX;
+                
+                // Ajuste básico para no salirse de pantalla
+                menu.style.top = `${top}px`;
+                menu.style.left = `${Math.min(left, window.innerWidth - 320)}px`;
+                
+                activeIndex = 0;
+                filterCommands(''); // Reset filtro
+            }
+
+            function closeMenu() {
+                menu.classList.remove('is-visible');
+                activeIndex = 0;
+                savedRange = null;
+                triggerNode = null;
+            }
+
+            function filterCommands(query) {
+                const lowerQuery = query.toLowerCase();
+                filteredCommands = commandsData.filter(cmd => 
+                    cmd.name.toLowerCase().includes(lowerQuery) || 
+                    cmd.id.includes(lowerQuery)
+                );
+                renderMenu();
+            }
+
+            function renderMenu() {
+                menu.innerHTML = '';
+                if (filteredCommands.length === 0) {
+                    menu.innerHTML = '<div style="padding:12px; text-align:center; color:#9CA3AF; font-size:13px;">No commands found</div>';
+                    return;
+                }
+
+                let currentCat = '';
+                filteredCommands.forEach((cmd, index) => {
+                    if (cmd.cat !== currentCat) {
+                        const title = document.createElement('div');
+                        title.className = 'slash-group-title';
+                        title.textContent = cmd.cat;
+                        menu.appendChild(title);
+                        currentCat = cmd.cat;
+                    }
+
+                    const item = document.createElement('div');
+                    item.className = `slash-item ${index === activeIndex ? 'is-selected' : ''}`;
+                    item.dataset.index = index;
+                    item.innerHTML = `
+                        <div class="slash-item-icon">${cmd.icon}</div>
+                        <div class="slash-item-content">
+                            <div class="slash-item-name">${cmd.name}</div>
+                            <div class="slash-item-desc">${cmd.desc}</div>
+                        </div>
+                    `;
+                    item.addEventListener('click', () => executeCommand(cmd));
+                    item.addEventListener('mouseenter', () => {
+                        activeIndex = index;
+                        renderSelection();
+                    });
+                    menu.appendChild(item);
+                });
+            }
+
+            function renderSelection() {
+                const items = menu.querySelectorAll('.slash-item');
+                items.forEach(el => el.classList.remove('is-selected'));
+                const selected = menu.querySelector(`.slash-item[data-index="${activeIndex}"]`);
+                if (selected) {
+                    selected.classList.add('is-selected');
+                    selected.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            // 3. Ejecución de Comandos (CREACIÓN DE BLOQUES REALES)
+            function executeCommand(cmd) {
+                if (!savedRange || !triggerNode) return;
+
+                // Restaurar selección y borrar el texto "/..."
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(savedRange);
+                
+                // Borrar el comando escrito (desde el trigger "/" hasta el final)
+                const textData = triggerNode.textContent;
+                const slashIndex = textData.lastIndexOf('/');
+                
+                const rangeToDelete = document.createRange();
+                rangeToDelete.setStart(triggerNode, slashIndex);
+                rangeToDelete.setEnd(triggerNode, textData.length);
+                rangeToDelete.deleteContents();
+
+                // Insertar bloque HTML según el comando
+                let newNode;
+
+                switch (cmd.id) {
+                    case 'h1': 
+                        newNode = document.createElement('h1'); 
+                        newNode.textContent = ''; // Vacío para escribir
+                        newNode.setAttribute('placeholder', 'Heading 1');
+                        break;
+                    case 'h2': 
+                        newNode = document.createElement('h2'); 
+                        newNode.textContent = '';
+                        break;
+                    case 'h3': 
+                        newNode = document.createElement('h3'); 
+                        newNode.textContent = '';
+                        break;
+                    case 'text': 
+                        newNode = document.createElement('p'); 
+                        newNode.textContent = ''; 
+                        break;
+                    case 'bullet': 
+                        newNode = document.createElement('ul'); 
+                        newNode.innerHTML = '<li>List item</li>'; 
+                        break;
+                    case 'number': 
+                        newNode = document.createElement('ol'); 
+                        newNode.innerHTML = '<li>List item</li>'; 
+                        break;
+                    case 'todo': 
+                        newNode = document.createElement('div'); 
+                        newNode.className = 'af-block-todo'; 
+                        newNode.innerHTML = '<input type="checkbox"><span contenteditable="true">To-do</span>'; 
+                        // Añadir evento al checkbox
+                        setTimeout(() => {
+                            const cb = newNode.querySelector('input');
+                            cb.addEventListener('change', () => newNode.classList.toggle('is-checked', cb.checked));
+                        }, 0);
+                        break;
+                    case 'toggle':
+                        newNode = document.createElement('details');
+                        newNode.className = 'af-block-toggle';
+                        newNode.innerHTML = '<summary contenteditable="true">Toggle list</summary><div class="toggle-content" contenteditable="true">Empty content</div>';
+                        break;
+                    case 'quote': 
+                        newNode = document.createElement('blockquote');
+                        newNode.className = 'af-block-quote';
+                        newNode.contentEditable = "true";
+                        newNode.textContent = 'Empty quote';
+                        break;
+                    case 'callout': 
+                        newNode = document.createElement('div');
+                        newNode.className = 'af-block-callout';
+                        newNode.innerHTML = '<span class="af-callout-icon">💡</span><div contenteditable="true" style="flex-grow:1;">Callout text...</div>';
+                        break;
+                    case 'divider': 
+                        newNode = document.createElement('hr'); 
+                        newNode.className = 'af-block-divider'; 
+                        break;
+                    case 'code':
+                        newNode = document.createElement('div');
+                        newNode.className = 'af-block-code';
+                        newNode.contentEditable = "true";
+                        newNode.textContent = '// write code here';
+                        break;
+                    case 'table':
+                        newNode = document.createElement('table');
+                        newNode.className = 'af-block-table';
+                        newNode.innerHTML = `
+                            <thead><tr><th contenteditable="true">Header 1</th><th contenteditable="true">Header 2</th></tr></thead>
+                            <tbody>
+                                <tr><td contenteditable="true">Cell 1</td><td contenteditable="true">Cell 2</td></tr>
+                                <tr><td contenteditable="true">Cell 3</td><td contenteditable="true">Cell 4</td></tr>
+                            </tbody>`;
+                        break;
+                    case 'board':
+                        newNode = document.createElement('div');
+                        newNode.className = 'af-block-kanban-preview';
+                        newNode.contentEditable = "false"; // El contenedor no, el interior sí
+                        newNode.innerHTML = `
+                            <div class="af-kanban-col"><div class="af-kanban-header">To Do</div><div class="af-kanban-card" contenteditable="true">Card 1</div><div class="af-kanban-card" contenteditable="true">Card 2</div></div>
+                            <div class="af-kanban-col"><div class="af-kanban-header">Doing</div><div class="af-kanban-card" contenteditable="true">Card 3</div></div>
+                            <div class="af-kanban-col"><div class="af-kanban-header">Done</div><div class="af-kanban-card" contenteditable="true">Card 4</div></div>
+                        `;
+                        break;
+                    case 'date':
+                        newNode = document.createElement('span');
+                        newNode.textContent = new Date().toLocaleDateString();
+                        newNode.style.backgroundColor = "#F3F4F6";
+                        newNode.style.padding = "2px 6px";
+                        newNode.style.borderRadius = "4px";
+                        newNode.style.color = "#4B5563";
+                        break;
+                    case 'link':
+                        newNode = document.createElement('a');
+                        newNode.href = '#';
+                        newNode.textContent = 'Link text';
+                        newNode.style.textDecoration = 'underline';
+                        newNode.style.color = '#007AFF';
+                        break;
+                    case 'image':
+                        newNode = document.createElement('div');
+                        newNode.style.padding = '20px';
+                        newNode.style.border = '2px dashed #E5E7EB';
+                        newNode.style.borderRadius = '8px';
+                        newNode.style.textAlign = 'center';
+                        newNode.style.color = '#9CA3AF';
+                        newNode.style.margin = '10px 0';
+                        newNode.innerHTML = '🖼️ Click to upload image (Simulation)';
+                        break;
+                    default:
+                        newNode = document.createElement('div');
+                        newNode.textContent = `[Bloque ${cmd.name}]`;
+                        newNode.style.color = "#9CA3AF";
+                }
+
+                // Inserción Inteligente
+                if (newNode) {
+                    rangeToDelete.insertNode(newNode);
+                    
+                    // Colocar cursor despues o dentro
+                    const newRange = document.createRange();
+                    if (newNode.isContentEditable || newNode.querySelector('[contenteditable="true"]')) {
+                        // Si es editable, poner cursor dentro
+                        const target = newNode.isContentEditable ? newNode : newNode.querySelector('[contenteditable="true"]');
+                        newRange.selectNodeContents(target);
+                        newRange.collapse(false); // Al final del contenido
+                    } else {
+                        // Si no, poner despues
+                        newRange.setStartAfter(newNode);
+                        newRange.collapse(true);
+                    }
+                    sel.removeAllRanges();
+                    sel.addRange(newRange);
+                    
+                    // Disparar evento input para que el sistema guarde y el placeholder desaparezca
+                    if (triggerNode.parentElement) {
+                        triggerNode.parentElement.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+
+                closeMenu();
+            }
+
+            // 4. Listeners Globales
+            document.addEventListener('keyup', (e) => {
+                // Detectar si estamos escribiendo en un contenteditable
+                if (!e.target.isContentEditable) return;
+
+                const sel = window.getSelection();
+                if (!sel.rangeCount) return;
+                const range = sel.getRangeAt(0);
+                const node = range.startContainer;
+
+                // Solo nos interesa texto
+                if (node.nodeType !== Node.TEXT_NODE) return;
+
+                const text = node.textContent;
+                // Detectar si el texto termina en "/" o "/algo"
+                const match = text.slice(0, range.startOffset).match(/\/(\w*)$/);
+
+                if (match) {
+                    // Guardamos el estado
+                    savedRange = range.cloneRange();
+                    triggerNode = node;
+                    
+                    // Obtener coordenadas para el menú
+                    const rect = range.getBoundingClientRect();
+                    
+                    if (!menu.classList.contains('is-visible')) {
+                        openMenu(rect);
+                    }
+                    
+                    // Filtrar comandos
+                    const query = match[1];
+                    filterCommands(query);
+                } else {
+                    // Si no coincide, cerrar menú
+                    if (menu.classList.contains('is-visible')) {
+                        closeMenu();
+                    }
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (!menu.classList.contains('is-visible')) return;
+
+                // Navegación del menú
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeIndex = (activeIndex + 1) % filteredCommands.length;
+                    renderSelection();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIndex = (activeIndex - 1 + filteredCommands.length) % filteredCommands.length;
+                    renderSelection();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    executeCommand(filteredCommands[activeIndex]);
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeMenu();
+                }
+            });
+
+            // Cerrar si clic fuera
+            document.addEventListener('click', (e) => {
+                if (menu.classList.contains('is-visible') && !menu.contains(e.target)) {
+                    closeMenu();
+                }
+            });
+
+        })();
+    </script>
+</body>
+</html>
